@@ -137,21 +137,22 @@ Everything runs inside a single Render Free Web Service (**512 MB RAM**, **Pytho
 ```mermaid
 flowchart LR
     subgraph render["Render Free Web Service (512 MB RAM)"]
-        FE["Static Futuristic Glassmorphism UI<br/>Welcome, 4 Prompts, Chat, Cards, Footer"] -->|"HTTP POST /chat"| FA["FastAPI App (~60 MB)"]
-        FA -->|"Load Once at Startup"| MEM["In-Memory Catalog & Availability<br/>3,000 Titles (~15 MB)"]
-        FA -->|"Query Embeddings"| ONNX["FastEmbed ONNX Model<br/>bge-small-en-v1.5 (~120 MB)"]
-        FA -->|"Local Disk Read"| CDB[("Pre-Built ChromaDB Index<br/>~30-50 MB")]
+        FE["Static Futuristic Glassmorphism UI<br/>Welcome, 4 Prompts, Chat, Cards, Footer"] -->|"HTTP POST /chat"| FA["FastAPI App (one worker)"]
+        FA -->|"First health/chat request"| MEM["Catalog & Availability<br/>3,000 Titles"]
+        FA -->|"First semantic chat request"| ONNX["FastEmbed ONNX Model<br/>bge-small-en-v1.5"]
+        FA -->|"Local Disk Read"| CDB[("Committed ChromaDB Index<br/>data/chroma")]
     end
 
     FA -->|"HTTPS + GROQ_API_KEY (.env)"| GROQ_EXT["Groq Cloud Free Tier<br/>External Inference (< 2s)"]
     GROQ_EXT -->|"Grounded JSON / Text"| FA
 ```
 
-### Why This Fits `< 512 MB RAM` and `< 5s` Warm Latency
-1. **No PyTorch / `sentence-transformers`:** Using `FastEmbed` (ONNX Runtime) keeps embedding memory around ~120 MB instead of >1 GB.
-2. **Pre-Built Index:** `ChromaDB` is populated offline and committed/built prior to serving, so Render startup only loads the lightweight index and `3,000`-row lookup catalog.
-3. **Single-Process Warm Cache:** Loading the FastEmbed model, ChromaDB collection, and catalog dictionary once at `FastAPI` lifespan startup keeps per-query retrieval under ~100 ms, leaving plenty of headroom for the `Groq` API call to finish well within **5 seconds**.
-4. **Secret Hygiene:** `GROQ_API_KEY` is loaded from environment variables (`.env` locally, Render dashboard env vars in production) and never committed to git.
+### Render Free Runtime Behavior (512 MB RAM)
+1. **No PyTorch / `sentence-transformers`:** Use `FastEmbed` (ONNX) to avoid the much larger PyTorch runtime.
+2. **Pre-Built Index:** `ChromaDB` is populated offline and committed prior to serving; deployment uses the existing index and `3,000`-row catalog.
+3. **Single-Process Lazy Initialization:** Uvicorn starts with one worker; the catalog and committed ChromaDB collection load on the first health/chat request, while FastEmbed loads once on the first semantic chat request. The model cache is ephemeral on Render Free, so it may be downloaded again after a restart.
+4. **Memory Verification:** Lazy loading shortens startup but does not reduce warmed-up memory. Verify Render Metrics, including after the first semantic request, stays below 512 MB.
+5. **Secret Hygiene:** `GROQ_API_KEY` is loaded from environment variables (`.env` locally, Render dashboard env vars in production) and never committed to git.
 
 ---
 

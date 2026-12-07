@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: movie-buddy
+    runtime: python
+    plan: free
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: uvicorn src.app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: CHROMA_DIR
+        value: data/chroma
+      - key: PROCESSED_DIR
+        value: data/processed
+      - key: MODEL_CACHE_DIR
+        value: /tmp/movie-buddy-model-cache
+      - key: EMBEDDING_MODEL
+        value: BAAI/bge-small-en-v1.5
+      - key: GROQ_API_KEY
+        sync: false

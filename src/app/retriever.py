@@ -5,16 +5,19 @@ from __future__ import annotations
 import json
 import math
 import re
+import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import chromadb
 import numpy as np
 from chromadb.config import Settings as ChromaSettings
 
 from src.app.config import Settings, get_settings
-from src.ingest.build_index import load_embedder
+
+if TYPE_CHECKING:
+    from fastembed import TextEmbedding
 
 LANGUAGE_ALIASES: dict[str, str] = {
     "kannada": "Kannada",
@@ -554,18 +557,29 @@ class MovieBuddyRetriever:
         self.catalog: dict[str, dict[str, Any]] = json.loads(
             self.settings.processed_catalog_file.read_text(encoding="utf-8")
         )
-        self.embedder = load_embedder(
-            model_name=self.settings.embedding_model,
-            cache_dir=self.settings.model_cache_dir,
-        )
-        # Warm up ONNX session once during initialization
-        _ = next(self.embedder.embed(["warmup"])).tolist()
+        self._embedder: TextEmbedding | None = None
+        self._embedder_lock = threading.Lock()
 
         self.client = chromadb.PersistentClient(
             path=str(self.settings.chroma_dir),
             settings=ChromaSettings(anonymized_telemetry=False),
         )
         self.collection = self.client.get_collection(name=self.settings.chroma_collection)
+
+    def _get_embedder(self) -> TextEmbedding:
+        if self._embedder is None:
+            with self._embedder_lock:
+                if self._embedder is None:
+                    from src.ingest.build_index import load_embedder
+
+                    self._embedder = load_embedder(
+                        model_name=self.settings.embedding_model,
+                        cache_dir=self.settings.model_cache_dir,
+                    )
+                    _ = next(self._embedder.embed(["warmup"])).tolist()
+        if self._embedder is None:
+            raise RuntimeError("Embedding model failed to initialize")
+        return self._embedder
 
     def _resolve_anchor(self, title_query: str) -> dict[str, Any] | None:
         """Resolve 'more like <title>' deterministically (disambiguating duplicate names by popularity)."""
@@ -764,9 +778,11 @@ class MovieBuddyRetriever:
                 emb = raw_embs[0]
                 q_vec = emb.tolist() if hasattr(emb, "tolist") else list(emb)
             else:
-                q_vec = next(self.embedder.embed([anchor_record["search_text"]])).tolist()
+                q_vec = next(
+                    self._get_embedder().embed([anchor_record["search_text"]])
+                ).tolist()
         else:
-            q_vec = next(self.embedder.embed([parsed.vibe_query])).tolist()
+            q_vec = next(self._get_embedder().embed([parsed.vibe_query])).tolist()
 
         # Pre-compute eligible IDs in catalog.json for exact recall + zero-match check
         eligible_ids = [

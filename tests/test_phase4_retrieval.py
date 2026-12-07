@@ -1,6 +1,32 @@
 """Phase 4 deterministic (no-LLM) retrieval tests."""
 
+from src.ingest import build_index
 from src.app.retriever import MovieBuddyRetriever, parse_query
+
+
+def test_embedding_model_loads_on_first_retrieval_only(monkeypatch) -> None:
+    load_calls: list[tuple[str, str]] = []
+
+    class FakeVector:
+        def tolist(self) -> list[float]:
+            return [0.0] * 384
+
+    class FakeEmbedder:
+        def embed(self, texts: list[str]):
+            for _ in texts:
+                yield FakeVector()
+
+    def fake_load_embedder(model_name, cache_dir):
+        load_calls.append((model_name, str(cache_dir)))
+        return FakeEmbedder()
+
+    monkeypatch.setattr(build_index, "load_embedder", fake_load_embedder)
+    retriever = MovieBuddyRetriever()
+    assert load_calls == []
+
+    retriever.retrieve("light comedy movie", top_k=1)
+    retriever.retrieve("light comedy movie", top_k=1)
+    assert len(load_calls) == 1
 
 
 def test_parse_query_extracts_facts_free_and_runtime() -> None:

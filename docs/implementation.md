@@ -192,11 +192,12 @@ This implementation plan turns [problemStatement.md](file:///c:/Srujan/movie-bud
 
 - **Goal:** Deploy Movie Buddy to a public **Render Free Web Service (512 MB RAM)** with fast warm responses and secure environment configuration.
 - **Tasks:**
-  1. Add `render.yaml` / start command (`uvicorn src.app.main:app --host 0.0.0.0 --port $PORT`) targeting Python `3.11`.
-  2. Ensure `data_processed/catalog.json` and pre-built `chroma_db/` are available at startup (committed or built during Render build command without exceeding memory limits).
-  3. Configure `GROQ_API_KEY` in Render's environment variables dashboard (never in git).
-  4. Deploy to Render, inspect startup logs for memory footprint (`< 512 MB`) and model load completion, and warm-test `/health` and `/api/chat` on the live public URL.
-  5. Run smoke tests on the live public URL across vibe, filter, zero-match, and guardrail prompts.
+  1. Create a root `render.yaml` Blueprint for Python `3.11.11`, the Free plan, one Uvicorn worker, `0.0.0.0:$PORT` binding, `/health`, and `pip install --no-cache-dir -r requirements.txt`.
+  2. Point `CHROMA_DIR` at committed `data/chroma` and `PROCESSED_DIR` at `data/processed`; do not rebuild or replace the index during deployment.
+  3. Bind and serve without loading FastEmbed; load the model once on the first semantic chat request. The model cache uses Render's ephemeral filesystem.
+  4. Create the Render Blueprint from the repository's `main` branch and enter `GROQ_API_KEY` in the Render dashboard when prompted; never put the secret in git.
+  5. Confirm the service's `/health` check passes, test `/api/chat`, and check Render Metrics after a semantic request to verify memory remains below 512 MB.
+  6. Run smoke tests on the live public URL across vibe, filter, zero-match, and guardrail prompts.
 - **Exit Criteria:**
   - App is live and accessible on a **public Render URL**.
   - Render service runs stably within the **512 MB RAM** free-tier limit (no OOM restarts).
