@@ -1,0 +1,20 @@
+{
+  "source_catalog": "C:\\Srujan\\movie-buddy\\data\\processed\\catalog.json",
+  "output_chunks_file": "C:\\Srujan\\movie-buddy\\data\\processed\\chunks.json",
+  "strategy": "1 Title = 1 Enriched Atomic Chunk (search_text + vibe/entity suffix)",
+  "total_chunks": 3000,
+  "word_count_stats": {
+    "min": 25,
+    "p50": 85,
+    "p95": 139,
+    "p99": 167,
+    "max": 211
+  },
+  "char_count_stats": {
+    "min": 199,
+    "p50": 589,
+    "p95": 916,
+    "p99": 1069,
+    "max": 1309
+  }
+}

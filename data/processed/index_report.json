@@ -1,0 +1,19 @@
+{
+  "chunks_file": "C:\\Srujan\\movie-buddy\\data\\processed\\chunks.json",
+  "chroma_dir": "C:\\Srujan\\movie-buddy\\data\\chroma",
+  "collection_name": "movie_buddy_titles",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "embedding_dim": 384,
+  "collection_count": 3000,
+  "rebuild": true,
+  "chroma_disk_mb": 25.64,
+  "sample_query": "light college friendship comedy",
+  "sample_query_ms": 23.74,
+  "sample_top_titles": [
+    "Community",
+    "Grown Ups",
+    "Monsters University",
+    "Pitch Perfect",
+    "Off Campus"
+  ]
+}

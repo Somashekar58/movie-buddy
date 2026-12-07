@@ -1,0 +1,30 @@
+{
+  "source_file": "C:\\Srujan\\movie-buddy\\data\\movie_buddy_starter_3000.xlsx",
+  "output_dir": "C:\\Srujan\\movie-buddy\\data\\processed",
+  "sheets_loaded": [
+    "Titles",
+    "Where to watch",
+    "Data dictionary",
+    "Sources and credits"
+  ],
+  "counts": {
+    "titles": 3000,
+    "movies": 2477,
+    "series": 523,
+    "where_to_watch": 8886,
+    "data_dictionary": 46,
+    "sources_and_credits": 5,
+    "titles_with_unknown_cert": 1226,
+    "titles_free_to_watch": 710
+  },
+  "cleaning_actions": {
+    "cert_alias_normalized": 1,
+    "cert_empty_to_unknown": 1226,
+    "cert_trimmed_whitespace": 4,
+    "data_dictionary_blank_rows_dropped": 953,
+    "sources_credits_blank_rows_dropped": 994,
+    "titles_blank_rows_dropped": 0,
+    "titles_whitespace_normalized_fields": 144,
+    "watch_blank_rows_dropped": 0
+  }
+}
